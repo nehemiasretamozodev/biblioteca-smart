@@ -28,3 +28,9 @@ Funciones RPC observadas: es_bibliotecario(), obtener_lectores(), registrar_pres
 El cliente usa variables de entorno para la URL y clave publicable de Supabase. Una búsqueda limitada de patrones de secretos en archivos principales no encontró coincidencias. Esto no prueba la ausencia de secretos en otros archivos o en el historial. No se han verificado políticas RLS, funciones SQL desplegadas, configuración de Storage, datos de producción, dependencias instaladas ni funcionamiento de la aplicación.
 
 No publicar hasta resolver estos puntos y aprobar la licencia correspondiente.
+
+## Verificación de la instancia activa — 2026-12-12
+
+Se consultaron metadatos, políticas y definiciones de funciones sin leer registros personales ni modificar producción. Las cuatro tablas públicas tienen RLS habilitado. Las políticas de préstamos limitan la lectura al propietario o bibliotecario; el rol authenticated tiene SELECT directo sobre préstamos según los grants consultados. Las funciones de lectores, préstamos y devoluciones comprueban el rol de bibliotecario, restringen el acceso anónimo y fijan search_path. Los préstamos y devoluciones usan bloqueo de filas. El bucket de portadas es privado y limita tamaño a 2 MiB y tipos a JPEG, PNG y WebP.
+
+Pendientes: revisar las advertencias del Security Advisor relacionadas con permisos de funciones privilegiadas y protección de contraseñas comprometidas. Probar permisos y roles con identidades ficticias en un entorno aislado. No eliminar el trigger de RLS ni cambiar permisos de las RPC sin pruebas. Verificar concurrencia e inventario. No se han aplicado correcciones ni ejecutado pruebas funcionales de roles. Revisar el informe antes de publicarlo para evitar exponer detalles sensibles.

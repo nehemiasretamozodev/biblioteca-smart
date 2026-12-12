@@ -42,11 +42,11 @@ Comandos adicionales: `npm run lint`, `npm run build`, `npm start`.
 
 ## Estado y próximos pasos
 
-Proyecto en desarrollo. Antes de una publicación abierta se requiere documentar el esquema de datos, verificar las políticas de autorización en Supabase, revisar el historial por secretos y datos personales, ejecutar pruebas y confirmar los derechos y la licencia del código. No se afirma adopción externa ni compatibilidad de producción sin evidencia.
+Proyecto en desarrollo. Antes de una publicación abierta se requiere documentar el esquema de datos, verificar las políticas de autorización en Supabase, revisar el historial por secretos y datos personales, ejecutar pruebas y revisar las licencias de dependencias y recursos de terceros. No se afirma adopción externa ni compatibilidad de producción sin evidencia.
 
 ## Licencia y contribuciones
 
-La licencia de código abierto está pendiente de aprobación por los titulares de derechos. Hasta que se publique una licencia válida, no se concede permiso general de reutilización o redistribución. Las contribuciones externas se definirán cuando el proyecto esté preparado para su publicación.
+El propietario ha autorizado la licencia [MIT](LICENSE) para el código propio del proyecto. Los componentes de terceros conservan sus respectivas licencias. La publicación y el flujo de contribuciones externas siguen pendientes de las verificaciones de seguridad y privacidad.
 
 ## Documentación complementaria
 

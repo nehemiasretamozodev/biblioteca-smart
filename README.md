@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Biblioteca Smart
 
-## Getting Started
+Biblioteca Smart es una aplicación web de gestión bibliotecaria en desarrollo. Su objetivo es facilitar la organización de catálogos, libros, categorías y préstamos mediante una interfaz web modular.
 
-First, run the development server:
+## Funcionalidades presentes en el código
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Autenticación con Supabase Auth y roles de bibliotecario y lector.
+- Catálogo, gestión de libros y categorías.
+- Registro de préstamos y devoluciones mediante funciones de base de datos.
+- Panel de control, estadísticas y gráficos.
+- Perfil, configuración y seguridad de cuenta.
+
+## Tecnología
+
+Next.js, React, TypeScript, Tailwind CSS, Supabase y Recharts.
+
+## Desarrollo local
+
+Requisitos: Node.js compatible con la versión de Next.js declarada en `package.json`, npm y un proyecto de Supabase de desarrollo.
+
+1. Clona el repositorio si tienes acceso e instala las dependencias con `npm ci`.
+2. Crea un archivo local `.env.local` con estas variables (usa valores de tu propio proyecto):
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Configura Supabase Auth, las tablas, las funciones RPC y las políticas de acceso necesarias. La guía reproducible de esquema y migraciones está pendiente; no uses datos ni credenciales de producción.
+4. Ejecuta `npm run dev` y abre `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Comandos adicionales: `npm run lint`, `npm run build`, `npm start`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Arquitectura
 
-## Learn More
+- `src/app/`: rutas y pantallas.
+- `src/components/`: componentes de interfaz.
+- `src/contexts/` y `src/hooks/`: sesión y lógica reutilizable.
+- `src/services/`: acceso a datos y operaciones.
+- `src/types/`: tipos de TypeScript.
+- `src/lib/supabase.ts`: configuración del cliente Supabase.
 
-To learn more about Next.js, take a look at the following resources:
+## Estado y próximos pasos
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Proyecto en desarrollo. Antes de una publicación abierta se requiere documentar el esquema de datos, verificar las políticas de autorización en Supabase, revisar el historial por secretos y datos personales, ejecutar pruebas y confirmar los derechos y la licencia del código. No se afirma adopción externa ni compatibilidad de producción sin evidencia.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Licencia y contribuciones
 
-## Deploy on Vercel
+La licencia de código abierto está pendiente de aprobación por los titulares de derechos. Hasta que se publique una licencia válida, no se concede permiso general de reutilización o redistribución. Las contribuciones externas se definirán cuando el proyecto esté preparado para su publicación.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Consulta [la lista de preparación](docs/OPEN_SOURCE_READINESS.md) antes de hacer público el repositorio.

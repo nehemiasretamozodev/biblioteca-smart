@@ -19,7 +19,7 @@ Next.js, React, TypeScript, Tailwind CSS, Supabase y Recharts.
 Requisitos: Node.js compatible con la versión de Next.js declarada en `package.json`, npm y un proyecto de Supabase de desarrollo.
 
 1. Clona el repositorio si tienes acceso e instala las dependencias con `npm ci`.
-2. Crea un archivo local `.env.local` con estas variables (usa valores de tu propio proyecto):
+2. Copia el archivo [`.env.example`](.env.example) como `.env.local` y completa estas variables con los valores de tu propio proyecto de desarrollo:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=
@@ -48,4 +48,10 @@ Proyecto en desarrollo. Antes de una publicación abierta se requiere documentar
 
 La licencia de código abierto está pendiente de aprobación por los titulares de derechos. Hasta que se publique una licencia válida, no se concede permiso general de reutilización o redistribución. Las contribuciones externas se definirán cuando el proyecto esté preparado para su publicación.
 
-Consulta [la lista de preparación](docs/OPEN_SOURCE_READINESS.md) antes de hacer público el repositorio.
+## Documentación complementaria
+
+- [Lista de preparación para publicación](docs/OPEN_SOURCE_READINESS.md).
+- [Contrato de datos y seguridad](docs/DATABASE_AND_SECURITY.md).
+- [Plan de pruebas y contribuciones](docs/TESTING_AND_CONTRIBUTING.md).
+- [Revisión preliminar del historial](docs/HISTORY_REVIEW.md).
+

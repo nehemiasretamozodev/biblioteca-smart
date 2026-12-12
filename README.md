@@ -26,10 +26,10 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-3. Configura Supabase Auth, las tablas, las funciones RPC y las políticas de acceso necesarias. La guía reproducible de esquema y migraciones está pendiente; no uses datos ni credenciales de producción.
+3. Crea una instancia de Supabase de desarrollo vacía. Como administrador, revisa y ejecuta primero [`schema-draft.sql`](docs/schema-draft.sql) y después [`access-draft.sql`](docs/access-draft.sql). Son borradores sin pruebas de ejecución: no los ejecutes en producción. Configura Auth, crea cuentas ficticias y asigna el rol de bibliotecario solo a la cuenta de prueba correspondiente mediante la tabla `bibliotecarios`. Verifica las políticas de acceso, permisos de API y Storage antes de utilizar la aplicación.
 4. Ejecuta `npm run dev` y abre `http://localhost:3000`.
 
-Comandos adicionales: `npm run lint`, `npm run build`, `npm start`.
+Comandos de verificación: `npm run lint`, `npm run build`, `npm start`. Ejecuta además las pruebas descritas en [la guía de pruebas](docs/TESTING_AND_CONTRIBUTING.md). El resultado todavía no está verificado.
 
 ## Arquitectura
 
@@ -42,7 +42,7 @@ Comandos adicionales: `npm run lint`, `npm run build`, `npm start`.
 
 ## Estado y próximos pasos
 
-Proyecto en desarrollo. Antes de una publicación abierta se requiere documentar el esquema de datos, verificar las políticas de autorización en Supabase, revisar el historial por secretos y datos personales, ejecutar pruebas y revisar las licencias de dependencias y recursos de terceros. No se afirma adopción externa ni compatibilidad de producción sin evidencia.
+Proyecto en desarrollo. Antes de una publicación abierta se requiere probar la instalación independiente, confirmar las políticas de autorización mediante pruebas de roles, terminar la revisión de secretos y datos personales, y revisar las licencias de terceros. No se afirma adopción externa ni compatibilidad de producción sin evidencia.
 
 ## Licencia y contribuciones
 
@@ -54,4 +54,6 @@ El propietario ha autorizado la licencia [MIT](LICENSE) para el código propio d
 - [Contrato de datos y seguridad](docs/DATABASE_AND_SECURITY.md).
 - [Plan de pruebas y contribuciones](docs/TESTING_AND_CONTRIBUTING.md).
 - [Revisión preliminar del historial](docs/HISTORY_REVIEW.md).
+- [Esquema SQL de desarrollo (borrador)](docs/schema-draft.sql).
+- [Funciones y permisos SQL de desarrollo (borrador)](docs/access-draft.sql).
 

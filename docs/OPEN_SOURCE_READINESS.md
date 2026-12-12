@@ -3,8 +3,9 @@
 Esta lista es una propuesta de trabajo, no una certificación de seguridad ni de elegibilidad para ningún programa.
 
 ## Derechos y privacidad
-- [ ] Confirmar autorización de todos los titulares de derechos y revisar licencias de dependencias y recursos.
-- [ ] Elegir y aprobar una licencia de código abierto adecuada (por ejemplo, MIT si corresponde).
+- [x] Registrar la confirmación del propietario sobre sus derechos de publicación (declaración del propietario, no verificación jurídica independiente).
+- [x] Incorporar la licencia MIT autorizada en la rama de preparación.
+- [ ] Revisar licencias y atribuciones de dependencias y recursos de terceros.
 - [ ] Revisar todos los archivos, ramas e historial de Git en busca de secretos, credenciales y datos personales.
 - [ ] Excluir datos reales de lectores, estudiantes, préstamos, correos y respaldos; usar datos sintéticos.
 - [ ] Rotar cualquier secreto que haya quedado expuesto; ignorar archivos locales no elimina el historial.

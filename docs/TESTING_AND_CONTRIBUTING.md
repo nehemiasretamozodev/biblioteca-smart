@@ -1,6 +1,6 @@
 # Guía de pruebas y contribuciones (borrador)
 
-Esta guía prepara el proyecto para futuras contribuciones; no concede derechos de uso del código. La apertura del repositorio y su licencia aún requieren aprobación.
+Esta guía prepara el proyecto para futuras contribuciones. La licencia MIT ha sido autorizada para el código propio y está incluida en la rama de preparación. La apertura del repositorio sigue pendiente.
 
 ## Preparar un entorno de prueba
 

@@ -24,3 +24,11 @@ Esta lista es una propuesta de trabajo, no una certificación de seguridad ni de
 - [ ] Registrar actividad y evidencia real de uso o contribuciones externas; no inventar métricas.
 
 La revisión preliminar del código confirmó que el cliente Supabase usa variables de entorno y que .gitignore excluye .env*. No se verificaron todos los archivos históricos, las políticas de base de datos desplegadas ni la ejecución de la aplicación.
+
+## Inventario preliminar de licencias de terceros
+
+El package-lock.json contiene 532 entradas de dependencias con licencias declaradas. Se identificó react-leaflet y su dependencia @react-leaflet/core bajo Hippocratic-2.1, licencia distinta de MIT. También hay entradas LGPL, MPL y CC-BY, entre otras, que requieren revisar obligaciones de distribución y atribución. La licencia MIT del código propio no reemplaza las licencias de terceros.
+
+No se encontraron referencias a react-leaflet, leaflet o TensorFlow en los parches disponibles de 46 archivos de código del commit principal revisado. Esto sugiere dependencias posiblemente innecesarias, pero no demuestra que puedan eliminarse sin comprobar todo el árbol, ejecutar npm ci, lint, build y pruebas. No se han eliminado paquetes ni actualizado el lockfile.
+
+La cuenta Supabase conectada solo muestra un proyecto inactivo llamado laboratorio-hackathon. No se ha establecido que corresponda a Biblioteca Smart; no se ejecutaron consultas ni cambios de base de datos. Confirmar la instancia correcta antes de verificar RLS, funciones RPC y Storage.

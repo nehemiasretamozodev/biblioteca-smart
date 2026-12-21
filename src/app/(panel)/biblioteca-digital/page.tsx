@@ -34,7 +34,13 @@ import LibroDigitalForm from "@/components/biblioteca-digital/LibroDigitalForm";
 
 import LibroDigitalCard from "@/components/biblioteca-digital/LibroDigitalCard";
 
-import VisorPDF from "@/components/biblioteca-digital/VisorPDF";
+import dynamic from "next/dynamic";
+import { leerPagina } from "@/components/biblioteca-digital/progreso";
+
+const VisorPDF = dynamic(() => import("@/components/biblioteca-digital/VisorPDF"), {
+  ssr: false,
+  loading: () => <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 text-white">Cargando lector…</div>,
+});
 
 import type { Categoria } from "@/types/libro";
 
@@ -50,6 +56,7 @@ type FiltroEstado =
   | "borradores";
 
 interface VisorDatos {
+  usuarioId: string;
   libro: LibroDigitalVista;
   url: string;
 }
@@ -148,6 +155,7 @@ export default function BibliotecaDigitalPage() {
   // =============================================
 
   const usuarioId = usuario?.id;
+  const [paginas, setPaginas] = useState<Record<string, number>>({});
 
   useEffect(() => {
 
@@ -164,6 +172,7 @@ export default function BibliotecaDigitalPage() {
         if (!activo) return;
 
         setLibros(datosLibros);
+        setPaginas(Object.fromEntries(datosLibros.map(({ id }) => [id, leerPagina(usuarioId, id)])));
         setCategorias(datosCategorias);
 
       })
@@ -459,6 +468,7 @@ export default function BibliotecaDigitalPage() {
   async function handleLeer(
     libro: LibroDigitalVista
   ) {
+    if (!usuarioId) return;
 
     if (ocupadoId) return;
 
@@ -473,6 +483,7 @@ export default function BibliotecaDigitalPage() {
       const url = await obtenerUrlLectura(libro.id);
 
       setVisor({
+        usuarioId,
         libro,
         url,
       });
@@ -540,6 +551,11 @@ export default function BibliotecaDigitalPage() {
   }
 
   function cerrarVisor() {
+    if (visor && usuarioId) {
+      const id = visor.libro.id;
+      const pagina = leerPagina(usuarioId, id);
+      setPaginas((prev) => ({ ...prev, [id]: pagina }));
+    }
 
     setVisor(null);
     setErrorVisor("");
@@ -978,6 +994,7 @@ export default function BibliotecaDigitalPage() {
                 mostrarFormulario
               }
               onLeer={handleLeer}
+              pagina={paginas[libro.id]}
               onEditar={editarLibro}
               onPublicar={handlePublicar}
               onEliminar={handleEliminar}
@@ -991,9 +1008,11 @@ export default function BibliotecaDigitalPage() {
 
       {/* VISOR PDF */}
 
-      {visor && (
+      {visor && visor.usuarioId === usuarioId && (esAdmin || visor.libro.publicado) && (
 
         <VisorPDF
+          key={visor.libro.id}
+          usuarioId={usuarioId}
           libro={visor.libro}
           url={visor.url}
           renovando={renovando}

@@ -21,6 +21,7 @@ import {
   Settings,
   ShieldCheck,
   Library,
+  Heart,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -81,6 +82,11 @@ export default function Sidebar({
           nombre: "Biblioteca digital",
           href: "/biblioteca-digital",
           icono: Library,
+        },
+        {
+          nombre: "Mis favoritos",
+          href: "/favoritos",
+          icono: Heart,
         },
         {
           nombre: "Categorías",

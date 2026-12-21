@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -13,6 +12,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
+import FavoritoButton from "@/components/favoritos/FavoritoButton";
+
 import type {
   LibroDigitalVista,
 } from "@/types/libro-digital";
@@ -22,6 +23,15 @@ interface Props {
   esAdmin: boolean;
   ocupado?: boolean;
   pagina?: number;
+
+  favorito?: boolean;
+  cargandoFavorito?: boolean;
+  favoritoDeshabilitado?: boolean;
+
+  onFavorito?: (
+    libro: LibroDigitalVista
+  ) => void | Promise<void>;
+
   onLeer: (libro: LibroDigitalVista) => void;
   onEditar: (libro: LibroDigitalVista) => void;
   onPublicar: (libro: LibroDigitalVista) => void;
@@ -33,6 +43,12 @@ export default function LibroDigitalCard({
   esAdmin,
   ocupado = false,
   pagina = 1,
+
+  favorito = false,
+  cargandoFavorito = false,
+  favoritoDeshabilitado = false,
+  onFavorito,
+
   onLeer,
   onEditar,
   onPublicar,
@@ -100,15 +116,28 @@ export default function LibroDigitalCard({
 
       <div className="flex flex-1 flex-col p-5">
 
-        {/* CATEGORÍA */}
+        {/* CATEGORÍA Y FAVORITOS */}
 
-        <div className="mb-3">
+        <div className="mb-3 flex items-center justify-between gap-2">
 
           <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
 
             {libro.categoriaNombre}
 
           </span>
+
+          {libro.publicado && onFavorito && (
+
+            <FavoritoButton
+              favorito={favorito}
+              cargando={cargandoFavorito}
+              disabled={
+                ocupado || favoritoDeshabilitado
+              }
+              onClick={() => onFavorito(libro)}
+            />
+
+          )}
 
         </div>
 
@@ -196,9 +225,11 @@ export default function LibroDigitalCard({
 
               )}
 
-              {pagina > 1 ? `Continuar leyendo · pág. ${pagina}` : libro.publicado
-                ? "Leer PDF"
-                : "Vista previa"}
+              {pagina > 1
+                ? `Continuar leyendo · pág. ${pagina}`
+                : libro.publicado
+                  ? "Leer PDF"
+                  : "Vista previa"}
 
             </button>
 

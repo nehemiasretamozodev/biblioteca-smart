@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 
 import {
   Library,
@@ -15,11 +23,15 @@ import {
   CheckCircle2,
   X,
   HardDrive,
+  Heart,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useFavoritos } from "@/hooks/useFavoritos";
 
-import { obtenerCategorias } from "@/services/libros.service";
+import {
+  obtenerCategorias,
+} from "@/services/libros.service";
 
 import {
   obtenerLibrosDigitales,
@@ -34,13 +46,9 @@ import LibroDigitalForm from "@/components/biblioteca-digital/LibroDigitalForm";
 
 import LibroDigitalCard from "@/components/biblioteca-digital/LibroDigitalCard";
 
-import dynamic from "next/dynamic";
-import { leerPagina } from "@/components/biblioteca-digital/progreso";
-
-const VisorPDF = dynamic(() => import("@/components/biblioteca-digital/VisorPDF"), {
-  ssr: false,
-  loading: () => <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 text-white">Cargando lector…</div>,
-});
+import {
+  leerPagina,
+} from "@/components/biblioteca-digital/progreso";
 
 import type { Categoria } from "@/types/libro";
 
@@ -49,6 +57,32 @@ import type {
   LibroDigitalDatos,
   LibroDigitalRegistro,
 } from "@/types/libro-digital";
+
+// =============================================
+// CARGA DINÁMICA DEL VISOR PDF
+// =============================================
+
+const VisorPDF = dynamic(
+  () =>
+    import(
+      "@/components/biblioteca-digital/VisorPDF"
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 text-white"
+      >
+        Cargando lector…
+      </div>
+    ),
+  }
+);
+
+// =============================================
+// TIPOS
+// =============================================
 
 type FiltroEstado =
   | "todos"
@@ -60,6 +94,10 @@ interface VisorDatos {
   libro: LibroDigitalVista;
   url: string;
 }
+
+// =============================================
+// MENSAJES DE ERROR
+// =============================================
 
 function mensajeError(error: unknown): string {
   if (error instanceof Error) {
@@ -78,7 +116,32 @@ function mensajeError(error: unknown): string {
   return "Ocurrió un error inesperado.";
 }
 
+// =============================================
+// COMPONENTE PRINCIPAL
+// =============================================
+
 export default function BibliotecaDigitalPage() {
+  const { usuario } = useAuth();
+
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-64 items-center justify-center">
+          <LoaderCircle
+            size={32}
+            className="animate-spin text-emerald-600"
+          />
+        </div>
+      }
+    >
+      <BibliotecaDigitalContenido
+        key={`${usuario?.id ?? "sin-usuario"}-${usuario?.rol ?? ""}`}
+      />
+    </Suspense>
+  );
+}
+
+function BibliotecaDigitalContenido() {
 
   // =============================================
   // AUTENTICACIÓN
@@ -86,8 +149,29 @@ export default function BibliotecaDigitalPage() {
 
   const { usuario } = useAuth();
 
+  const usuarioId = usuario?.id;
+
   const esAdmin =
     usuario?.rol === "Bibliotecario";
+
+  const parametros = useSearchParams();
+
+  const libroSolicitado =
+    parametros.get("libro");
+
+  // =============================================
+  // FAVORITOS
+  // =============================================
+
+  const {
+    idsFavoritos,
+    cargando: cargandoFavoritos,
+    error: errorFavoritos,
+    ocupadoId: favoritoOcupadoId,
+    esFavorito,
+    alternarFavorito,
+    actualizarFavoritos,
+  } = useFavoritos();
 
   // =============================================
   // ESTADOS PRINCIPALES
@@ -124,6 +208,9 @@ export default function BibliotecaDigitalPage() {
   const [estadoFiltro, setEstadoFiltro] =
     useState<FiltroEstado>("todos");
 
+  const [soloFavoritos, setSoloFavoritos] =
+    useState(false);
+
   // =============================================
   // FORMULARIO
   // =============================================
@@ -150,15 +237,14 @@ export default function BibliotecaDigitalPage() {
   const [errorVisor, setErrorVisor] =
     useState("");
 
+  const [paginas, setPaginas] =
+    useState<Record<string, number>>({});
+
   // =============================================
   // CARGAR INFORMACIÓN
   // =============================================
 
-  const usuarioId = usuario?.id;
-  const [paginas, setPaginas] = useState<Record<string, number>>({});
-
   useEffect(() => {
-
     if (!usuarioId) return;
 
     let activo = true;
@@ -168,42 +254,50 @@ export default function BibliotecaDigitalPage() {
       obtenerCategorias(),
     ])
       .then(([datosLibros, datosCategorias]) => {
-
         if (!activo) return;
 
         setLibros(datosLibros);
-        setPaginas(Object.fromEntries(datosLibros.map(({ id }) => [id, leerPagina(usuarioId, id)])));
-        setCategorias(datosCategorias);
 
+        setPaginas(
+          Object.fromEntries(
+            datosLibros.map(({ id }) => [
+              id,
+              leerPagina(usuarioId, id),
+            ])
+          )
+        );
+
+        setCategorias(datosCategorias);
       })
       .catch((err: unknown) => {
-
         if (!activo) return;
 
         setError(mensajeError(err));
-
       })
       .finally(() => {
-
         if (activo) {
           setCargando(false);
         }
-
       });
 
     return () => {
       activo = false;
     };
-
   }, [usuarioId, esAdmin, revision]);
 
-  function actualizarCatalogo() {
+  // =============================================
+  // ACTUALIZAR CATÁLOGO
+  // =============================================
 
+  function actualizarCatalogo() {
     setCargando(true);
     setError("");
 
-    setRevision((anterior) => anterior + 1);
+    actualizarFavoritos();
 
+    setRevision(
+      (anterior) => anterior + 1
+    );
   }
 
   // =============================================
@@ -212,21 +306,37 @@ export default function BibliotecaDigitalPage() {
 
   const librosVisibles = esAdmin
     ? libros
-    : libros.filter((libro) => libro.publicado);
+    : libros.filter(
+        (libro) => libro.publicado
+      );
 
-  const totalLibros = librosVisibles.length;
+  const totalLibros =
+    librosVisibles.length;
 
-  const totalPublicados = librosVisibles.filter(
-    (libro) => libro.publicado
-  ).length;
+  const totalPublicados =
+    librosVisibles.filter(
+      (libro) => libro.publicado
+    ).length;
 
-  const totalBorradores = librosVisibles.filter(
-    (libro) => !libro.publicado
-  ).length;
+  const totalBorradores =
+    librosVisibles.filter(
+      (libro) => !libro.publicado
+    ).length;
+
+  const idsGuardados =
+    new Set(idsFavoritos);
+
+  const totalFavoritos =
+    librosVisibles.filter(
+      (libro) =>
+        libro.publicado &&
+        idsGuardados.has(libro.id)
+    ).length;
 
   const totalAlmacenamiento = (
     librosVisibles.reduce(
-      (total, libro) => total + libro.tamano_bytes,
+      (total, libro) =>
+        total + libro.tamano_bytes,
       0
     ) /
     (1024 * 1024)
@@ -239,8 +349,8 @@ export default function BibliotecaDigitalPage() {
   const textoBusqueda =
     busqueda.trim().toLowerCase();
 
-  const librosFiltrados = librosVisibles.filter(
-    (libro) => {
+  const librosFiltrados =
+    librosVisibles.filter((libro) => {
 
       const coincideBusqueda =
         libro.titulo
@@ -271,32 +381,37 @@ export default function BibliotecaDigitalPage() {
           !libro.publicado
         );
 
+      const coincideFavoritos =
+        !soloFavoritos ||
+        (
+          libro.publicado &&
+          idsGuardados.has(libro.id)
+        );
+
       return (
         coincideBusqueda &&
         coincideCategoria &&
-        coincideEstado
+        coincideEstado &&
+        coincideFavoritos
       );
-
-    }
-  );
+    });
 
   // =============================================
-  // ABRIR Y CERRAR FORMULARIO
+  // FORMULARIO
   // =============================================
 
   function abrirFormulario() {
-
     if (!esAdmin) return;
 
     setLibroEditando(null);
     setMostrarFormulario(true);
     setMensaje("");
     setError("");
-
   }
 
-  function editarLibro(libro: LibroDigitalVista) {
-
+  function editarLibro(
+    libro: LibroDigitalVista
+  ) {
     if (!esAdmin) return;
 
     setLibroEditando(libro);
@@ -308,14 +423,11 @@ export default function BibliotecaDigitalPage() {
       top: 0,
       behavior: "smooth",
     });
-
   }
 
   function cerrarFormulario() {
-
     setMostrarFormulario(false);
     setLibroEditando(null);
-
   }
 
   // =============================================
@@ -325,9 +437,10 @@ export default function BibliotecaDigitalPage() {
   async function handleRegistrar(
     datos: LibroDigitalRegistro
   ) {
-
     if (!esAdmin) {
-      throw new Error("No tienes autorización.");
+      throw new Error(
+        "No tienes autorización."
+      );
     }
 
     await registrarLibroDigital(datos);
@@ -339,7 +452,6 @@ export default function BibliotecaDigitalPage() {
     );
 
     actualizarCatalogo();
-
   }
 
   // =============================================
@@ -350,12 +462,16 @@ export default function BibliotecaDigitalPage() {
     id: string,
     datos: LibroDigitalDatos
   ) {
-
     if (!esAdmin) {
-      throw new Error("No tienes autorización.");
+      throw new Error(
+        "No tienes autorización."
+      );
     }
 
-    await actualizarLibroDigital(id, datos);
+    await actualizarLibroDigital(
+      id,
+      datos
+    );
 
     cerrarFormulario();
 
@@ -364,7 +480,6 @@ export default function BibliotecaDigitalPage() {
     );
 
     actualizarCatalogo();
-
   }
 
   // =============================================
@@ -374,10 +489,16 @@ export default function BibliotecaDigitalPage() {
   async function handlePublicar(
     libro: LibroDigitalVista
   ) {
+    if (
+      !esAdmin ||
+      ocupadoId ||
+      favoritoOcupadoId
+    ) {
+      return;
+    }
 
-    if (!esAdmin || ocupadoId) return;
-
-    const nuevoEstado = !libro.publicado;
+    const nuevoEstado =
+      !libro.publicado;
 
     const confirmacion = window.confirm(
       nuevoEstado
@@ -392,7 +513,6 @@ export default function BibliotecaDigitalPage() {
     setMensaje("");
 
     try {
-
       await cambiarPublicacionLibroDigital(
         libro.id,
         nuevoEstado
@@ -415,7 +535,6 @@ export default function BibliotecaDigitalPage() {
       setOcupadoId(null);
 
     }
-
   }
 
   // =============================================
@@ -425,8 +544,13 @@ export default function BibliotecaDigitalPage() {
   async function handleEliminar(
     libro: LibroDigitalVista
   ) {
-
-    if (!esAdmin || ocupadoId) return;
+    if (
+      !esAdmin ||
+      ocupadoId ||
+      favoritoOcupadoId
+    ) {
+      return;
+    }
 
     const confirmacion = window.confirm(
       `¿Eliminar definitivamente "${libro.titulo}" y su archivo PDF? Esta acción no se puede deshacer.`
@@ -439,8 +563,9 @@ export default function BibliotecaDigitalPage() {
     setMensaje("");
 
     try {
-
-      await eliminarLibroDigital(libro.id);
+      await eliminarLibroDigital(
+        libro.id
+      );
 
       setMensaje(
         "Libro digital eliminado correctamente."
@@ -450,7 +575,10 @@ export default function BibliotecaDigitalPage() {
 
     } catch (err) {
 
-      setRevision((anterior) => anterior + 1);
+      setRevision(
+        (anterior) => anterior + 1
+      );
+
       setError(mensajeError(err));
 
     } finally {
@@ -458,7 +586,6 @@ export default function BibliotecaDigitalPage() {
       setOcupadoId(null);
 
     }
-
   }
 
   // =============================================
@@ -470,17 +597,24 @@ export default function BibliotecaDigitalPage() {
   ) {
     if (!usuarioId) return;
 
-    if (ocupadoId) return;
+    if (
+      ocupadoId ||
+      libroSolicitado
+    ) {
+      return;
+    }
 
-    if (!libro.publicado && !esAdmin) return;
+    if (!libro.publicado && !esAdmin) {
+      return;
+    }
 
     setOcupadoId(libro.id);
     setError("");
     setErrorVisor("");
 
     try {
-
-      const url = await obtenerUrlLectura(libro.id);
+      const url =
+        await obtenerUrlLectura(libro.id);
 
       setVisor({
         usuarioId,
@@ -497,15 +631,109 @@ export default function BibliotecaDigitalPage() {
       setOcupadoId(null);
 
     }
-
   }
+
+  // =============================================
+  // ABRIR LIBRO DESDE MIS FAVORITOS
+  // =============================================
+
+  useEffect(() => {
+    if (
+      !usuarioId ||
+      !libroSolicitado ||
+      cargando ||
+      ocupadoId
+    ) {
+      return;
+    }
+
+    let activo = true;
+
+    const idUsuario = usuarioId;
+
+    const seleccionado = libros.find(
+      (libro) =>
+        libro.id === libroSolicitado &&
+        libro.publicado
+    );
+
+    async function abrirDesdeFavoritos() {
+      try {
+        if (!seleccionado) {
+          throw new Error(
+            "El libro solicitado ya no está disponible."
+          );
+        }
+
+        const url =
+          await obtenerUrlLectura(
+            seleccionado.id
+          );
+
+        if (!activo) return;
+
+        setError("");
+        setErrorVisor("");
+
+        setVisor({
+          usuarioId: idUsuario,
+          libro: seleccionado,
+          url,
+        });
+
+      } catch (err: unknown) {
+
+        if (activo) {
+          setError(mensajeError(err));
+        }
+
+      } finally {
+
+        if (activo) {
+          const direccion = new URL(
+            window.location.href
+          );
+
+          if (
+            direccion.searchParams.get("libro") ===
+            libroSolicitado
+          ) {
+            direccion.searchParams.delete(
+              "libro"
+            );
+
+            window.history.replaceState(
+              window.history.state,
+              "",
+              direccion.pathname +
+                direccion.search +
+                direccion.hash
+            );
+          }
+        }
+
+      }
+    }
+
+    void abrirDesdeFavoritos();
+
+    return () => {
+      activo = false;
+    };
+
+  }, [
+    usuarioId,
+    libroSolicitado,
+    cargando,
+    ocupadoId,
+    libros,
+  ]);
 
   // =============================================
   // RENOVAR ENLACE PDF
   // =============================================
 
   async function renovarAcceso() {
-
     if (!visor || renovando) return;
 
     const libroId = visor.libro.id;
@@ -514,11 +742,10 @@ export default function BibliotecaDigitalPage() {
     setErrorVisor("");
 
     try {
-
-      const url = await obtenerUrlLectura(libroId);
+      const url =
+        await obtenerUrlLectura(libroId);
 
       setVisor((anterior) => {
-
         if (!anterior) return null;
 
         if (anterior.libro.id !== libroId) {
@@ -529,7 +756,6 @@ export default function BibliotecaDigitalPage() {
           ...anterior,
           url,
         };
-
       });
 
     } catch (err) {
@@ -538,7 +764,10 @@ export default function BibliotecaDigitalPage() {
 
       setVisor((anterior) =>
         anterior?.libro.id === libroId
-          ? { ...anterior, url: "" }
+          ? {
+              ...anterior,
+              url: "",
+            }
           : anterior
       );
 
@@ -547,27 +776,54 @@ export default function BibliotecaDigitalPage() {
       setRenovando(false);
 
     }
-
   }
+
+  // =============================================
+  // CERRAR VISOR Y GUARDAR PROGRESO
+  // =============================================
 
   function cerrarVisor() {
     if (visor && usuarioId) {
       const id = visor.libro.id;
-      const pagina = leerPagina(usuarioId, id);
-      setPaginas((prev) => ({ ...prev, [id]: pagina }));
+
+      const pagina =
+        leerPagina(usuarioId, id);
+
+      setPaginas((anterior) => ({
+        ...anterior,
+        [id]: pagina,
+      }));
     }
 
     setVisor(null);
     setErrorVisor("");
-
   }
+
+  // =============================================
+  // LIMPIAR FILTROS
+  // =============================================
+
+  function limpiarFiltros() {
+    setBusqueda("");
+    setCategoriaFiltro("");
+    setEstadoFiltro("todos");
+    setSoloFavoritos(false);
+  }
+
+  // =============================================
+  // ESTADO DE OPERACIONES
+  // =============================================
+
+  const operacionActiva =
+    Boolean(ocupadoId) ||
+    Boolean(favoritoOcupadoId) ||
+    Boolean(libroSolicitado);
 
   // =============================================
   // INTERFAZ PRINCIPAL
   // =============================================
 
   return (
-
     <div className="space-y-6">
 
       {/* ENCABEZADO */}
@@ -581,32 +837,64 @@ export default function BibliotecaDigitalPage() {
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-
             {esAdmin
               ? "Administra y publica los recursos bibliográficos digitales."
               : "Explora y lee los libros digitales disponibles."}
-
           </p>
 
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
 
+          {/* ACTUALIZAR */}
+
           <button
             type="button"
             onClick={actualizarCatalogo}
-            disabled={cargando || Boolean(ocupadoId)}
+            disabled={
+              cargando ||
+              operacionActiva
+            }
             className="flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
 
             <RefreshCw
               size={17}
-              className={cargando ? "animate-spin" : ""}
+              className={
+                cargando
+                  ? "animate-spin"
+                  : ""
+              }
             />
 
             Actualizar
 
           </button>
+
+          {/* MIS FAVORITOS */}
+
+          <Link
+            href="/favoritos"
+            className="flex h-10 items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-medium text-red-600 hover:bg-red-100"
+          >
+
+            <Heart size={17} />
+
+            Mis favoritos
+
+            {!cargandoFavoritos &&
+              !errorFavoritos &&
+              totalFavoritos > 0 && (
+
+                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold">
+                  {totalFavoritos}
+                </span>
+
+              )}
+
+          </Link>
+
+          {/* NUEVO LIBRO */}
 
           {esAdmin && (
 
@@ -616,7 +904,7 @@ export default function BibliotecaDigitalPage() {
               disabled={
                 mostrarFormulario ||
                 cargando ||
-                Boolean(ocupadoId)
+                operacionActiva
               }
               className="flex h-10 items-center gap-2 rounded-md bg-[#047857] px-4 text-sm font-medium text-white hover:bg-[#064E3B] disabled:opacity-50"
             >
@@ -636,6 +924,8 @@ export default function BibliotecaDigitalPage() {
       {/* INDICADORES */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+        {/* TOTAL DE LIBROS */}
 
         <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 
@@ -659,6 +949,8 @@ export default function BibliotecaDigitalPage() {
 
         </div>
 
+        {/* PUBLICADOS */}
+
         <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -680,6 +972,8 @@ export default function BibliotecaDigitalPage() {
           </div>
 
         </div>
+
+        {/* BORRADORES */}
 
         {esAdmin && (
 
@@ -706,6 +1000,39 @@ export default function BibliotecaDigitalPage() {
           </div>
 
         )}
+
+        {/* FAVORITOS DEL LECTOR */}
+
+        {!esAdmin && (
+
+          <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+
+              <Heart size={25} />
+
+            </div>
+
+            <div>
+
+              <p className="text-xs text-slate-500">
+                Mis favoritos
+              </p>
+
+              <p className="text-2xl font-semibold text-slate-800">
+                {cargandoFavoritos ||
+                errorFavoritos
+                  ? "—"
+                  : totalFavoritos}
+              </p>
+
+            </div>
+
+          </div>
+
+        )}
+
+        {/* ALMACENAMIENTO */}
 
         <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 
@@ -748,18 +1075,21 @@ export default function BibliotecaDigitalPage() {
           className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
         >
 
-          <CheckCircle2 size={20} className="shrink-0" />
+          <CheckCircle2
+            size={20}
+            className="shrink-0"
+          />
 
-          <span className="flex-1">{mensaje}</span>
+          <span className="flex-1">
+            {mensaje}
+          </span>
 
           <button
             type="button"
             aria-label="Cerrar mensaje"
             onClick={() => setMensaje("")}
           >
-
             <X size={18} />
-
           </button>
 
         </div>
@@ -775,17 +1105,55 @@ export default function BibliotecaDigitalPage() {
           className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
 
-          <AlertCircle size={20} className="shrink-0" />
+          <AlertCircle
+            size={20}
+            className="shrink-0"
+          />
 
-          <span className="flex-1">{error}</span>
+          <span className="flex-1">
+            {error}
+          </span>
 
           <button
             type="button"
             aria-label="Cerrar error"
             onClick={() => setError("")}
           >
-
             <X size={18} />
+          </button>
+
+        </div>
+
+      )}
+
+      {/* ERROR DE FAVORITOS */}
+
+      {errorFavoritos && (
+
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+
+          <AlertCircle
+            size={20}
+            className="shrink-0"
+          />
+
+          <span className="flex-1">
+            {errorFavoritos}
+          </span>
+
+          <button
+            type="button"
+            onClick={actualizarFavoritos}
+            disabled={
+              Boolean(favoritoOcupadoId)
+            }
+            className="font-medium underline disabled:opacity-50"
+          >
+
+            Reintentar
 
           </button>
 
@@ -814,6 +1182,8 @@ export default function BibliotecaDigitalPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
+          {/* BUSCADOR */}
+
           <div className="relative xl:col-span-2">
 
             <Search
@@ -825,17 +1195,23 @@ export default function BibliotecaDigitalPage() {
               type="search"
               aria-label="Buscar libros digitales"
               value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
+              onChange={(e) =>
+                setBusqueda(e.target.value)
+              }
               placeholder="Buscar por título, autor o categoría..."
               className="h-10 w-full rounded-md border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
             />
 
           </div>
 
+          {/* CATEGORÍAS */}
+
           <select
             aria-label="Filtrar por categoría"
             value={categoriaFiltro}
-            onChange={(e) => setCategoriaFiltro(e.target.value)}
+            onChange={(e) =>
+              setCategoriaFiltro(e.target.value)
+            }
             className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-600"
           >
 
@@ -849,14 +1225,14 @@ export default function BibliotecaDigitalPage() {
                 key={categoria.id}
                 value={categoria.id}
               >
-
                 {categoria.nombre}
-
               </option>
 
             ))}
 
           </select>
+
+          {/* ESTADO */}
 
           {esAdmin && (
 
@@ -889,21 +1265,58 @@ export default function BibliotecaDigitalPage() {
 
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        {/* FILTRO DE FAVORITOS */}
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+
+          <button
+            type="button"
+            aria-pressed={soloFavoritos}
+            disabled={
+              cargandoFavoritos ||
+              Boolean(errorFavoritos)
+            }
+            onClick={() =>
+              setSoloFavoritos(
+                (anterior) => !anterior
+              )
+            }
+            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+              soloFavoritos
+                ? "border-red-200 bg-red-50 text-red-600"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+
+            <Heart
+              size={16}
+              fill={
+                soloFavoritos
+                  ? "currentColor"
+                  : "none"
+              }
+            />
+
+            Solo favoritos
+
+          </button>
+
+        </div>
+
+        {/* RESULTADOS */}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
 
           <p className="text-sm text-slate-500">
 
-            Mostrando {librosFiltrados.length} de {totalLibros} libros digitales
+            Mostrando {librosFiltrados.length} de{" "}
+            {totalLibros} libros digitales
 
           </p>
 
           <button
             type="button"
-            onClick={() => {
-              setBusqueda("");
-              setCategoriaFiltro("");
-              setEstadoFiltro("todos");
-            }}
+            onClick={limpiarFiltros}
             className="text-xs font-medium text-emerald-700 hover:underline"
           >
 
@@ -914,6 +1327,26 @@ export default function BibliotecaDigitalPage() {
         </div>
 
       </section>
+
+      {/* APERTURA DIRECTA DEL PDF */}
+
+      {libroSolicitado && !cargando && (
+
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700"
+        >
+
+          <LoaderCircle
+            size={19}
+            className="animate-spin"
+          />
+
+          Abriendo libro digital...
+
+        </div>
+
+      )}
 
       {/* CATÁLOGO */}
 
@@ -938,7 +1371,18 @@ export default function BibliotecaDigitalPage() {
 
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
 
-            <FileText size={38} />
+            {soloFavoritos ? (
+
+              <Heart
+                size={38}
+                className="text-red-400"
+              />
+
+            ) : (
+
+              <FileText size={38} />
+
+            )}
 
           </div>
 
@@ -946,7 +1390,9 @@ export default function BibliotecaDigitalPage() {
 
             {error
               ? "No se pudo cargar el catálogo"
-              : "No se encontraron libros digitales"}
+              : soloFavoritos
+                ? "No se encontraron favoritos"
+                : "No se encontraron libros digitales"}
 
           </h2>
 
@@ -954,28 +1400,49 @@ export default function BibliotecaDigitalPage() {
 
             {error
               ? "Actualiza la página para volver a intentarlo."
-              : esAdmin
-                ? "Registra un nuevo libro digital o modifica los filtros de búsqueda."
-                : "Todavía no hay libros disponibles que coincidan con tu búsqueda."}
+              : soloFavoritos
+                ? "Guarda libros con el botón de corazón o modifica los filtros."
+                : esAdmin
+                  ? "Registra un nuevo libro digital o modifica los filtros de búsqueda."
+                  : "Todavía no hay libros disponibles que coincidan con tu búsqueda."}
 
           </p>
 
-          {esAdmin && !error && (
+          {soloFavoritos && (
 
             <button
               type="button"
-              onClick={abrirFormulario}
-              disabled={mostrarFormulario || Boolean(ocupadoId)}
-              className="mt-2 flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              onClick={limpiarFiltros}
+              className="mt-2 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700"
             >
 
-              <Plus size={17} />
-
-              Registrar libro
+              Ver todos los libros
 
             </button>
 
           )}
+
+          {esAdmin &&
+            !error &&
+            !soloFavoritos && (
+
+              <button
+                type="button"
+                onClick={abrirFormulario}
+                disabled={
+                  mostrarFormulario ||
+                  operacionActiva
+                }
+                className="mt-2 flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+
+                <Plus size={17} />
+
+                Registrar libro
+
+              </button>
+
+            )}
 
         </div>
 
@@ -989,12 +1456,36 @@ export default function BibliotecaDigitalPage() {
               key={libro.id}
               libro={libro}
               esAdmin={esAdmin}
+
               ocupado={
                 Boolean(ocupadoId) ||
+                Boolean(libroSolicitado) ||
                 mostrarFormulario
               }
-              onLeer={handleLeer}
+
               pagina={paginas[libro.id]}
+
+              favorito={
+                esFavorito(libro.id)
+              }
+
+              cargandoFavorito={
+                favoritoOcupadoId === libro.id
+              }
+
+              favoritoDeshabilitado={
+                cargandoFavoritos ||
+                Boolean(errorFavoritos) ||
+                operacionActiva
+              }
+
+              onFavorito={(seleccionado) =>
+                alternarFavorito(
+                  seleccionado.id
+                )
+              }
+
+              onLeer={handleLeer}
               onEditar={editarLibro}
               onPublicar={handlePublicar}
               onEliminar={handleEliminar}
@@ -1006,24 +1497,25 @@ export default function BibliotecaDigitalPage() {
 
       )}
 
-      {/* VISOR PDF */}
+      {/* VISOR PDF AVANZADO */}
 
-      {visor && visor.usuarioId === usuarioId && (esAdmin || visor.libro.publicado) && (
+      {visor &&
+        visor.usuarioId === usuarioId &&
+        (esAdmin || visor.libro.publicado) && (
 
-        <VisorPDF
-          key={visor.libro.id}
-          usuarioId={usuarioId}
-          libro={visor.libro}
-          url={visor.url}
-          renovando={renovando}
-          error={errorVisor}
-          onCerrar={cerrarVisor}
-          onRenovar={renovarAcceso}
-        />
+          <VisorPDF
+            key={visor.libro.id}
+            usuarioId={visor.usuarioId}
+            libro={visor.libro}
+            url={visor.url}
+            renovando={renovando}
+            error={errorVisor}
+            onCerrar={cerrarVisor}
+            onRenovar={renovarAcceso}
+          />
 
-      )}
+        )}
 
     </div>
-
   );
 }

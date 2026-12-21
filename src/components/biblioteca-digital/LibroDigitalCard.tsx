@@ -21,6 +21,7 @@ interface Props {
   libro: LibroDigitalVista;
   esAdmin: boolean;
   ocupado?: boolean;
+  pagina?: number;
   onLeer: (libro: LibroDigitalVista) => void;
   onEditar: (libro: LibroDigitalVista) => void;
   onPublicar: (libro: LibroDigitalVista) => void;
@@ -31,6 +32,7 @@ export default function LibroDigitalCard({
   libro,
   esAdmin,
   ocupado = false,
+  pagina = 1,
   onLeer,
   onEditar,
   onPublicar,
@@ -194,7 +196,7 @@ export default function LibroDigitalCard({
 
               )}
 
-              {libro.publicado
+              {pagina > 1 ? `Continuar leyendo · pág. ${pagina}` : libro.publicado
                 ? "Leer PDF"
                 : "Vista previa"}
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import {
   BookOpen,
@@ -11,6 +12,7 @@ import {
   LoaderCircle,
   ShieldCheck,
   AlertCircle,
+  UserPlus,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -40,13 +42,24 @@ export default function LoginPage() {
         });
 
       if (loginError) {
-        setError(
-          "No se pudo iniciar sesión. Verifica tus credenciales."
-        );
+        if (loginError.code === "email_not_confirmed") {
+          setError(
+            "Debes confirmar tu correo electrónico antes de iniciar sesión."
+          );
+        } else if (loginError.status === 429) {
+          setError(
+            "Demasiados intentos. Espera unos minutos e inténtalo nuevamente."
+          );
+        } else {
+          setError(
+            "No se pudo iniciar sesión. Verifica tus credenciales."
+          );
+        }
+
         return;
       }
 
-      router.replace("/");
+      router.replace("/dashboard");
     } catch {
       setError(
         "Error de conexión. Inténtalo nuevamente."
@@ -61,7 +74,7 @@ export default function LoginPage() {
 
       {/* LOGO INSTITUCIONAL */}
 
-      <div className="mb-9 flex items-center gap-3">
+      <div className="mb-8 flex items-center gap-3">
 
         <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#064E3B] text-white">
 
@@ -85,7 +98,7 @@ export default function LoginPage() {
 
       {/* TARJETA PRINCIPAL */}
 
-      <section className="w-full max-w-[410px] rounded-xl border border-slate-200 bg-white px-7 py-9 shadow-sm sm:px-9">
+      <section className="w-full max-w-[410px] rounded-xl border border-slate-200 bg-white px-7 py-8 shadow-sm sm:px-9">
 
         {/* ENCABEZADO */}
 
@@ -167,6 +180,8 @@ export default function LoginPage() {
                     ? "Ocultar contraseña"
                     : "Mostrar contraseña"
                 }
+                aria-pressed={showPassword}
+                disabled={loading}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-[#064E3B]"
               >
 
@@ -179,6 +194,17 @@ export default function LoginPage() {
               </button>
 
             </div>
+
+            {/* RECUPERACIÓN DE CONTRASEÑA */}
+
+            <div className="mt-3 flex justify-end">
+  <Link
+    href="/recuperar-contrasena"
+    className="text-xs font-medium text-[#047857] transition hover:text-[#064E3B] hover:underline"
+  >
+    ¿Olvidaste tu contraseña?
+  </Link>
+</div>
 
           </div>
 
@@ -238,20 +264,42 @@ export default function LoginPage() {
           <div className="h-px flex-1 bg-slate-200" />
 
           <span className="text-xs text-slate-400">
-            Acceso al sistema
+            ¿Eres nuevo aquí?
           </span>
 
           <div className="h-px flex-1 bg-slate-200" />
 
         </div>
 
+        {/* REGISTRO DE LECTORES */}
+
+        <div className="space-y-3">
+
+          <Link
+            href="/registro"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-[#059669] bg-white text-sm font-semibold text-[#047857] transition hover:bg-emerald-50"
+          >
+
+            <UserPlus size={18} />
+
+            Crear cuenta de lector
+
+          </Link>
+
+          <p className="text-center text-xs leading-relaxed text-slate-500">
+            Regístrate para acceder a los servicios de
+            Biblioteca Smart.
+          </p>
+
+        </div>
+
         {/* INFORMACIÓN DE AUTENTICACIÓN */}
 
-        <div className="flex items-center justify-center gap-2 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-3 text-[13px] text-[#064E3B]">
+        <div className="mt-6 flex items-center justify-center gap-2 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-3 text-[13px] text-[#064E3B]">
 
           <ShieldCheck
             size={18}
-            className="text-[#059669]"
+            className="shrink-0 text-[#059669]"
           />
 
           Autenticación con Supabase
@@ -260,10 +308,10 @@ export default function LoginPage() {
 
         {/* AYUDA */}
 
-        <div className="mt-7 text-center">
+        <div className="mt-6 text-center">
 
           <p className="text-xs text-slate-500">
-            ¿Tienes problemas para iniciar sesión?
+            ¿Necesitas ayuda?
           </p>
 
           <p className="mt-1.5 text-xs font-medium text-[#0284C7]">

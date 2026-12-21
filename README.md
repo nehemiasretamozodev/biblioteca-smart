@@ -57,3 +57,50 @@ El propietario ha autorizado la licencia [MIT](LICENSE) para el código propio d
 - [Esquema SQL de desarrollo (borrador)](docs/schema-draft.sql).
 - [Funciones y permisos SQL de desarrollo (borrador)](docs/access-draft.sql).
 
+## Biblioteca Smart v2.0 — Biblioteca Digital
+
+La versión 2.0 amplía el sistema de gestión bibliotecaria mediante servicios de autenticación autónoma y acceso a recursos bibliográficos digitales.
+
+### Nuevas funcionalidades
+
+- Registro autónomo de lectores.
+- Confirmación de cuentas mediante correo electrónico.
+- Recuperación y restablecimiento de contraseña.
+- Plantillas de correo personalizadas.
+- Registro de libros digitales en formato PDF.
+- Gestión de publicaciones y borradores.
+- Visor de documentos integrado.
+- Búsqueda y filtrado por categoría.
+- Indicadores del catálogo digital.
+- Diseño adaptable a dispositivos móviles.
+
+### Nuevas rutas
+
+| Ruta | Funcionalidad |
+|---|---|
+| `/registro` | Registro de lectores |
+| `/recuperar-contrasena` | Solicitud de recuperación |
+| `/restablecer-contrasena` | Restablecimiento de contraseña |
+| `/biblioteca-digital` | Gestión y lectura de libros digitales |
+
+### Seguridad
+
+- Autenticación mediante Supabase Auth.
+- Autorización mediante roles y políticas RLS.
+- Almacenamiento privado de documentos PDF.
+- Enlaces temporales de lectura con vigencia de 15 minutos.
+- Tamaño máximo de 10 MB por documento.
+- Publicación reservada a bibliotecarios.
+- Acceso de lectores limitado a documentos publicados.
+- Confirmación de derechos de distribución digital.
+
+### Limitaciones
+
+- El visor depende de la compatibilidad del navegador.
+- Los enlaces temporales no constituyen protección DRM.
+- La licencia declarada requiere verificación humana.
+- La auditoría integral de seguridad permanece pendiente.
+
+### Tecnologías
+
+Next.js, React, TypeScript, Tailwind CSS, PostgreSQL, Supabase Auth, Supabase Storage, Lucide React, Recharts, GitHub y Vercel.

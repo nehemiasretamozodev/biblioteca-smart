@@ -20,6 +20,7 @@ import {
   BarChart3,
   Settings,
   ShieldCheck,
+  Library,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -47,7 +48,7 @@ export default function Sidebar({
     useState<string[]>([]);
 
   // ==========================================
-  // CONFIGURACION DEL MENU
+  // CONFIGURACIÓN DEL MENÚ
   // ==========================================
 
   const menu = [
@@ -75,6 +76,11 @@ export default function Sidebar({
           nombre: "Catálogo visual",
           href: "/catalogo",
           icono: Images,
+        },
+        {
+          nombre: "Biblioteca digital",
+          href: "/biblioteca-digital",
+          icono: Library,
         },
         {
           nombre: "Categorías",
@@ -145,7 +151,7 @@ export default function Sidebar({
   }
 
   // ==========================================
-  // CERRAR SESION
+  // CERRAR SESIÓN
   // ==========================================
 
   async function salir() {
@@ -158,7 +164,7 @@ export default function Sidebar({
 
   return (
     <>
-      {/* FONDO MOVIL */}
+      {/* FONDO MÓVIL */}
 
       {mobileOpen && (
         <button
@@ -168,7 +174,7 @@ export default function Sidebar({
         />
       )}
 
-      {/* MENU LATERAL */}
+      {/* MENÚ LATERAL */}
 
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-[220px]
@@ -229,7 +235,7 @@ export default function Sidebar({
           )}
         </button>
 
-        {/* NAVEGACION */}
+        {/* NAVEGACIÓN */}
 
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
 
@@ -241,7 +247,7 @@ export default function Sidebar({
             return (
               <div key={grupo.titulo} className="mb-4">
 
-                {/* TITULO DESPLEGABLE */}
+                {/* TÍTULO DESPLEGABLE */}
 
                 <button
                   onClick={() => toggleGrupo(grupo.titulo)}
@@ -316,7 +322,7 @@ export default function Sidebar({
 
         </nav>
 
-        {/* INFORMACION DE CUENTA */}
+        {/* INFORMACIÓN DE CUENTA */}
 
         <div className="shrink-0 border-t border-white/10 p-3">
 
